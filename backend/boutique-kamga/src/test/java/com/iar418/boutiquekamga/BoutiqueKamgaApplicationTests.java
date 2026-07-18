@@ -1,4 +1,4 @@
-package com.iar418.boutique_kamga;
+package com.iar418.boutiquekamga;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
