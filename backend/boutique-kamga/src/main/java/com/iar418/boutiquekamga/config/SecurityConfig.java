@@ -20,6 +20,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.http.HttpMethod;
 
 import java.util.List;
 
@@ -100,7 +101,9 @@ public class SecurityConfig {
 
                 // Tableaux de bord / KPIs : PROPRIETAIRE et ADMIN
                 .requestMatchers("/olap/**").hasAnyRole("PROPRIETAIRE", "ADMIN")
-
+                .requestMatchers(HttpMethod.GET, "/stocks/**").hasAnyRole("VENDEUR", "ADMIN", "PROPRIETAIRE")
+                .requestMatchers(HttpMethod.POST, "/stocks/**").hasAnyRole("VENDEUR", "ADMIN")
+                .requestMatchers("/achats/**").hasRole("ADMIN")
                 // Toute autre requête doit être authentifiée
                 .anyRequest().authenticated()
             )
