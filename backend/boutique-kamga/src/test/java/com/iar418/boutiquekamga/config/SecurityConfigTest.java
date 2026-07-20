@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.mockito.ArgumentMatchers.any;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -77,7 +78,7 @@ class SecurityConfigTest {
     @Test
     @WithMockUser(roles = "PROPRIETAIRE")
     void olap_avecRolePropretaire_doitRetourner200() throws Exception {
-        when(olapService.produitsPlusVendus()).thenReturn(Collections.emptyList());
+        when(olapService.produitsPlusVendus(any())).thenReturn(Collections.emptyList());
 
         mockMvc.perform(get("/olap/produits-plus-vendus"))
                 .andExpect(status().isOk());
@@ -86,7 +87,7 @@ class SecurityConfigTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void olap_avecRoleAdmin_doitRetourner200() throws Exception {
-        when(olapService.produitsPlusVendus()).thenReturn(Collections.emptyList());
+        when(olapService.produitsPlusVendus(any())).thenReturn(Collections.emptyList());
 
         mockMvc.perform(get("/olap/produits-plus-vendus"))
                 .andExpect(status().isOk());

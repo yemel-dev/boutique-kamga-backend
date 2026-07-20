@@ -11,13 +11,12 @@ import java.util.List;
 
 /**
  * Service OLAP — expose les 12 KPIs (CDC §6) au-dessus du OlapRepository.
- * Membre 5 — Backend Spring Boot (Services métier & OLAP).
  *
- * @Cacheable : les KPIs sont coûteux à calculer et changent peu entre
- * deux insertions de ventes ; le cache réduit le temps de réponse
- * sous la barre des 3s exigée par le CDC §3.3 (Performance).
- * Le cache manager par défaut (ConcurrentMapCache) suffit pour ce
- * projet académique ; à remplacer par Redis en production.
+ * @Cacheable : la clé "#idBoutique == null ? 'ALL' : #idBoutique" est
+ * OBLIGATOIRE. ConcurrentMapCacheManager s'appuie sur une ConcurrentHashMap,
+ * qui interdit les clés null — sans ce garde-fou, tout appel "toutes
+ * boutiques" (idBoutique == null, le cas le plus fréquent) fait planter
+ * le cache avec "Null key returned for cache operation".
  */
 @Service
 @RequiredArgsConstructor
@@ -26,24 +25,24 @@ public class OlapService {
 
     private final OlapRepository olapRepository;
 
-    @Cacheable("kpi1")
-    public List<ProduitPlusVenduProjection> produitsPlusVendus() {
-        return olapRepository.kpi1ProduitsPlusVendus();
+    @Cacheable(value = "kpi1", key = "#idBoutique == null ? 'ALL' : #idBoutique")
+    public List<ProduitPlusVenduProjection> produitsPlusVendus(Integer idBoutique) {
+        return olapRepository.kpi1ProduitsPlusVendus(idBoutique);
     }
 
-    @Cacheable("kpi2")
-    public List<ChiffreAffairesPeriodeProjection> chiffreAffairesMensuel() {
-        return olapRepository.kpi2ChiffreAffairesMensuel();
+    @Cacheable(value = "kpi2", key = "#idBoutique == null ? 'ALL' : #idBoutique")
+    public List<ChiffreAffairesPeriodeProjection> chiffreAffairesMensuel(Integer idBoutique) {
+        return olapRepository.kpi2ChiffreAffairesMensuel(idBoutique);
     }
 
-    @Cacheable("kpi3")
-    public List<PanierMoyenClientProjection> panierMoyenParClient() {
-        return olapRepository.kpi3PanierMoyenParClient();
+    @Cacheable(value = "kpi3", key = "#idBoutique == null ? 'ALL' : #idBoutique")
+    public List<PanierMoyenClientProjection> panierMoyenParClient(Integer idBoutique) {
+        return olapRepository.kpi3PanierMoyenParClient(idBoutique);
     }
 
-    @Cacheable("kpi4")
-    public List<MargeProduitProjection> margeParProduit() {
-        return olapRepository.kpi4MargeParProduit();
+    @Cacheable(value = "kpi4", key = "#idBoutique == null ? 'ALL' : #idBoutique")
+    public List<MargeProduitProjection> margeParProduit(Integer idBoutique) {
+        return olapRepository.kpi4MargeParProduit(idBoutique);
     }
 
     @Cacheable("kpi5")
@@ -56,33 +55,33 @@ public class OlapService {
         return olapRepository.kpi6FournisseursFiables();
     }
 
-    @Cacheable("kpi7")
-    public List<TauxRotationStockProjection> tauxRotationStocks() {
-        return olapRepository.kpi7TauxRotationStocks();
+    @Cacheable(value = "kpi7", key = "#idBoutique == null ? 'ALL' : #idBoutique")
+    public List<TauxRotationStockProjection> tauxRotationStocks(Integer idBoutique) {
+        return olapRepository.kpi7TauxRotationStocks(idBoutique);
     }
 
-    @Cacheable("kpi8")
-    public List<VenteSaisonProjection> ventesParSaison() {
-        return olapRepository.kpi8VentesParSaison();
+    @Cacheable(value = "kpi8", key = "#idBoutique == null ? 'ALL' : #idBoutique")
+    public List<VenteSaisonProjection> ventesParSaison(Integer idBoutique) {
+        return olapRepository.kpi8VentesParSaison(idBoutique);
     }
 
-    @Cacheable("kpi9")
-    public List<ClientFideleProjection> clientsFideles() {
-        return olapRepository.kpi9ClientsFideles();
+    @Cacheable(value = "kpi9", key = "#idBoutique == null ? 'ALL' : #idBoutique")
+    public List<ClientFideleProjection> clientsFideles(Integer idBoutique) {
+        return olapRepository.kpi9ClientsFideles(idBoutique);
     }
 
-    @Cacheable("kpi10")
-    public List<ClvClientProjection> valeurVieClient() {
-        return olapRepository.kpi10ValeurVieClient();
+    @Cacheable(value = "kpi10", key = "#idBoutique == null ? 'ALL' : #idBoutique")
+    public List<ClvClientProjection> valeurVieClient(Integer idBoutique) {
+        return olapRepository.kpi10ValeurVieClient(idBoutique);
     }
 
-    @Cacheable("kpi11")
-    public List<VenteModePaiementProjection> ventesParModePaiement() {
-        return olapRepository.kpi11VentesParModePaiement();
+    @Cacheable(value = "kpi11", key = "#idBoutique == null ? 'ALL' : #idBoutique")
+    public List<VenteModePaiementProjection> ventesParModePaiement(Integer idBoutique) {
+        return olapRepository.kpi11VentesParModePaiement(idBoutique);
     }
 
-    @Cacheable("kpi12")
-    public List<TauxRuptureStockProjection> tauxRuptureStock() {
-        return olapRepository.kpi12TauxRuptureStock();
+    @Cacheable(value = "kpi12", key = "#idBoutique == null ? 'ALL' : #idBoutique")
+    public List<TauxRuptureStockProjection> tauxRuptureStock(Integer idBoutique) {
+        return olapRepository.kpi12TauxRuptureStock(idBoutique);
     }
 }

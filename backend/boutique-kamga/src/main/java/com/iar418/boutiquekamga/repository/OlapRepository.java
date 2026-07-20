@@ -3,19 +3,10 @@ package com.iar418.boutiquekamga.repository;
 import com.iar418.boutiquekamga.repository.projection.*;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
 import com.iar418.boutiquekamga.entity.FaitVente;
 import java.util.List;
 
-/**
- * Repository OLAP — expose les 12 KPIs définis dans le CDC §6
- * et implémentés dans warehouse/sql/03_olap_queries.sql (Membre 5).
- * Chaque méthode reprend TEXTUELLEMENT la requête SQL validée par
- * le script 03, afin de garantir que le résultat exposé via l'API
- * REST est identique à celui déjà testé en base.
- *
- * NB : ce repository n'étend pas JpaRepository (pas de CRUD ici),
- * seulement `Repository` marqueur + requêtes @Query natives.
- */
 public interface OlapRepository extends Repository<FaitVente, Integer> {
 
     // ── KPI 1 — Produits les plus vendus ────────────────────────
@@ -23,11 +14,12 @@ public interface OlapRepository extends Repository<FaitVente, Integer> {
         SELECT p.nom_produit AS nomProduit, SUM(f.quantite_vendue) AS quantiteTotale
         FROM fait_vente f
         JOIN dim_produit p ON f.id_produit = p.id_produit
+        WHERE (CAST(:idBoutique AS INTEGER) IS NULL OR f.id_boutique = CAST(:idBoutique AS INTEGER))
         GROUP BY p.nom_produit
         ORDER BY quantiteTotale DESC
         LIMIT 10
         """, nativeQuery = true)
-    List<ProduitPlusVenduProjection> kpi1ProduitsPlusVendus();
+    List<ProduitPlusVenduProjection> kpi1ProduitsPlusVendus(@Param("idBoutique") Integer idBoutique);
 
     // ── KPI 2 — Chiffre d'affaires mensuel / trimestriel ────────
     @Query(value = """
@@ -35,10 +27,11 @@ public interface OlapRepository extends Repository<FaitVente, Integer> {
                SUM(f.montant_total_fcfa) AS chiffreAffaires
         FROM fait_vente f
         JOIN dim_temps t ON f.id_temps = t.id_temps
+        WHERE (CAST(:idBoutique AS INTEGER) IS NULL OR f.id_boutique = CAST(:idBoutique AS INTEGER))
         GROUP BY t.annee, t.mois, t.nom_mois, t.trimestre
         ORDER BY t.annee, t.mois
         """, nativeQuery = true)
-    List<ChiffreAffairesPeriodeProjection> kpi2ChiffreAffairesMensuel();
+    List<ChiffreAffairesPeriodeProjection> kpi2ChiffreAffairesMensuel(@Param("idBoutique") Integer idBoutique);
 
     // ── KPI 3 — Panier moyen par client ─────────────────────────
     @Query(value = """
@@ -47,11 +40,12 @@ public interface OlapRepository extends Repository<FaitVente, Integer> {
                COUNT(f.id_vente) AS nbAchats
         FROM fait_vente f
         JOIN dim_client c ON f.id_client = c.id_client
+        WHERE (CAST(:idBoutique AS INTEGER) IS NULL OR f.id_boutique = CAST(:idBoutique AS INTEGER))
         GROUP BY c.nom_client
         ORDER BY panierMoyen DESC
         LIMIT 10
         """, nativeQuery = true)
-    List<PanierMoyenClientProjection> kpi3PanierMoyenParClient();
+    List<PanierMoyenClientProjection> kpi3PanierMoyenParClient(@Param("idBoutique") Integer idBoutique);
 
     // ── KPI 4 — Marge bénéficiaire par produit ──────────────────
     @Query(value = """
@@ -60,13 +54,14 @@ public interface OlapRepository extends Repository<FaitVente, Integer> {
                ROUND(SUM(f.benefice_fcfa) / NULLIF(SUM(f.montant_total_fcfa), 0) * 100, 2) AS margePct
         FROM fait_vente f
         JOIN dim_produit p ON f.id_produit = p.id_produit
+        WHERE (CAST(:idBoutique AS INTEGER) IS NULL OR f.id_boutique = CAST(:idBoutique AS INTEGER))
         GROUP BY p.nom_produit
         ORDER BY beneficeTotal DESC
         LIMIT 10
         """, nativeQuery = true)
-    List<MargeProduitProjection> kpi4MargeParProduit();
+    List<MargeProduitProjection> kpi4MargeParProduit(@Param("idBoutique") Integer idBoutique);
 
-    // ── KPI 5 — Performance par boutique ────────────────────────
+    // ── KPI 5 — Performance par boutique (SANS FILTRE) ──────────
     @Query(value = """
         SELECT b.ville AS ville, b.nom_boutique AS nomBoutique,
                SUM(f.montant_total_fcfa) AS chiffreAffaires,
@@ -78,7 +73,7 @@ public interface OlapRepository extends Repository<FaitVente, Integer> {
         """, nativeQuery = true)
     List<PerformanceBoutiqueProjection> kpi5PerformanceParBoutique();
 
-    // ── KPI 6 — Fournisseurs les plus fiables ───────────────────
+    // ── KPI 6 — Fournisseurs les plus fiables (SANS FILTRE) ─────
     @Query(value = """
         SELECT fo.nom_fournisseur AS nomFournisseur, fo.delai_livraison_moyen_j AS delaiLivraisonMoyenJ,
                fo.note_fiabilite AS noteFiabilite,
@@ -92,17 +87,17 @@ public interface OlapRepository extends Repository<FaitVente, Integer> {
     List<FournisseurFiableProjection> kpi6FournisseursFiables();
 
     // ── KPI 7 — Taux de rotation des stocks ─────────────────────
-    // ATTENTION : agrégation en CTE séparées avant jointure pour éviter
-    // le fan-out (cf. commentaire dans 03_olap_queries.sql).
     @Query(value = """
         WITH ventes_produit AS (
             SELECT id_produit, SUM(quantite_vendue) AS quantite_vendue_totale
             FROM fait_vente
+            WHERE (CAST(:idBoutique AS INTEGER) IS NULL OR id_boutique = CAST(:idBoutique AS INTEGER))
             GROUP BY id_produit
         ),
         stock_produit AS (
             SELECT id_produit, ROUND(AVG(quantite_disponible), 2) AS stock_moyen
             FROM fait_stock
+            WHERE (CAST(:idBoutique AS INTEGER) IS NULL OR id_boutique = CAST(:idBoutique AS INTEGER))
             GROUP BY id_produit
         )
         SELECT p.nom_produit AS nomProduit,
@@ -114,7 +109,7 @@ public interface OlapRepository extends Repository<FaitVente, Integer> {
         LEFT JOIN stock_produit s ON s.id_produit = p.id_produit
         ORDER BY tauxRotation DESC NULLS LAST
         """, nativeQuery = true)
-    List<TauxRotationStockProjection> kpi7TauxRotationStocks();
+    List<TauxRotationStockProjection> kpi7TauxRotationStocks(@Param("idBoutique") Integer idBoutique);
 
     // ── KPI 8 — Ventes par saison camerounaise ──────────────────
     @Query(value = """
@@ -123,10 +118,11 @@ public interface OlapRepository extends Repository<FaitVente, Integer> {
                COUNT(f.id_vente) AS nbVentes
         FROM fait_vente f
         JOIN dim_temps t ON f.id_temps = t.id_temps
+        WHERE (CAST(:idBoutique AS INTEGER) IS NULL OR f.id_boutique = CAST(:idBoutique AS INTEGER))
         GROUP BY t.saison_camerounaise
         ORDER BY chiffreAffaires DESC
         """, nativeQuery = true)
-    List<VenteSaisonProjection> kpi8VentesParSaison();
+    List<VenteSaisonProjection> kpi8VentesParSaison(@Param("idBoutique") Integer idBoutique);
 
     // ── KPI 9 — Clients les plus fidèles ────────────────────────
     @Query(value = """
@@ -135,11 +131,12 @@ public interface OlapRepository extends Repository<FaitVente, Integer> {
                SUM(f.montant_total_fcfa) AS totalAchats
         FROM fait_vente f
         JOIN dim_client c ON f.id_client = c.id_client
+        WHERE (CAST(:idBoutique AS INTEGER) IS NULL OR f.id_boutique = CAST(:idBoutique AS INTEGER))
         GROUP BY c.nom_client, c.type_client
         ORDER BY nbAchats DESC
         LIMIT 10
         """, nativeQuery = true)
-    List<ClientFideleProjection> kpi9ClientsFideles();
+    List<ClientFideleProjection> kpi9ClientsFideles(@Param("idBoutique") Integer idBoutique);
 
     // ── KPI 10 — Valeur vie client (CLV) ────────────────────────
     @Query(value = """
@@ -147,11 +144,12 @@ public interface OlapRepository extends Repository<FaitVente, Integer> {
                SUM(f.montant_total_fcfa) AS clv
         FROM fait_vente f
         JOIN dim_client c ON f.id_client = c.id_client
+        WHERE (CAST(:idBoutique AS INTEGER) IS NULL OR f.id_boutique = CAST(:idBoutique AS INTEGER))
         GROUP BY c.nom_client, c.type_client
         ORDER BY clv DESC
         LIMIT 10
         """, nativeQuery = true)
-    List<ClvClientProjection> kpi10ValeurVieClient();
+    List<ClvClientProjection> kpi10ValeurVieClient(@Param("idBoutique") Integer idBoutique);
 
     // ── KPI 11 — Ventes par mode de paiement ────────────────────
     @Query(value = """
@@ -160,10 +158,11 @@ public interface OlapRepository extends Repository<FaitVente, Integer> {
                SUM(f.montant_total_fcfa) AS chiffreAffaires
         FROM fait_vente f
         JOIN dim_paiement pay ON f.id_paiement = pay.id_paiement
+        WHERE (CAST(:idBoutique AS INTEGER) IS NULL OR f.id_boutique = CAST(:idBoutique AS INTEGER))
         GROUP BY pay.mode_paiement
         ORDER BY chiffreAffaires DESC
         """, nativeQuery = true)
-    List<VenteModePaiementProjection> kpi11VentesParModePaiement();
+    List<VenteModePaiementProjection> kpi11VentesParModePaiement(@Param("idBoutique") Integer idBoutique);
 
     // ── KPI 12 — Taux de rupture de stock par produit ───────────
     @Query(value = """
@@ -173,9 +172,10 @@ public interface OlapRepository extends Repository<FaitVente, Integer> {
                ROUND(100.0 * COUNT(*) FILTER (WHERE s.statut_stock = 'Rupture') / COUNT(*), 1) AS tauxRupturePct
         FROM fait_stock s
         JOIN dim_produit p ON s.id_produit = p.id_produit
+        WHERE (CAST(:idBoutique AS INTEGER) IS NULL OR s.id_boutique = CAST(:idBoutique AS INTEGER))
         GROUP BY p.nom_produit
         HAVING COUNT(*) FILTER (WHERE s.statut_stock = 'Rupture') > 0
         ORDER BY tauxRupturePct DESC
         """, nativeQuery = true)
-    List<TauxRuptureStockProjection> kpi12TauxRuptureStock();
+    List<TauxRuptureStockProjection> kpi12TauxRuptureStock(@Param("idBoutique") Integer idBoutique);
 }
