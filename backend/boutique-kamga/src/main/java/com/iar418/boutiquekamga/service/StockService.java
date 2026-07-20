@@ -26,7 +26,7 @@ public class StockService {
     private final FaitStockRepository stockRepository;
     private final DimProduitRepository produitRepository;
     private final DimBoutiqueRepository boutiqueRepository;
-    private final DimTempsRepository tempsRepository;
+    private final DimTempsService dimTempsService;
 
     @Transactional
     public StockResponseDTO enregistrerOuMettreAJour(StockRequestDTO requete) {
@@ -34,9 +34,7 @@ public class StockService {
                 .orElseThrow(() -> new RessourceNonTrouveeException("Produit introuvable : id=" + requete.getIdProduit()));
         DimBoutique boutique = boutiqueRepository.findById(requete.getIdBoutique())
                 .orElseThrow(() -> new RessourceNonTrouveeException("Boutique introuvable : id=" + requete.getIdBoutique()));
-        DimTemps temps = tempsRepository.findByDateComplete(requete.getDateInventaire())
-                .orElseThrow(() -> new RessourceNonTrouveeException(
-                        "Aucune entrée DIM_TEMPS pour la date " + requete.getDateInventaire()));
+        DimTemps temps = dimTempsService.resoudreOuCreer(requete.getDateInventaire());
 
         FaitStock stock = stockRepository
                 .findByProduitIdProduitAndBoutiqueIdBoutiqueAndTempsIdTemps(

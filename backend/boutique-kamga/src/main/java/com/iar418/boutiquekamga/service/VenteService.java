@@ -27,7 +27,7 @@ public class VenteService {
 
     private final FaitVenteRepository venteRepository;
     private final DimProduitRepository produitRepository;
-    private final DimTempsRepository tempsRepository;
+    private final DimTempsService dimTempsService;
     private final DimBoutiqueRepository boutiqueRepository;
     private final DimFournisseurRepository fournisseurRepository;
     private final DimClientRepository clientRepository;
@@ -48,10 +48,8 @@ public class VenteService {
                 .orElseThrow(() -> new RessourceNonTrouveeException("Vendeur introuvable : id=" + requete.getIdVendeur()));
         DimPaiement paiement = paiementRepository.findById(requete.getIdPaiement())
                 .orElseThrow(() -> new RessourceNonTrouveeException("Mode de paiement introuvable : id=" + requete.getIdPaiement()));
-        DimTemps temps = tempsRepository.findByDateComplete(requete.getDateVente())
-                .orElseThrow(() -> new RessourceNonTrouveeException(
-                        "Aucune entrée DIM_TEMPS pour la date " + requete.getDateVente()
-                        + " (la dimension temps doit être pré-remplie par le Membre 3)"));
+
+        DimTemps temps = dimTempsService.resoudreOuCreer(requete.getDateVente());
 
         BigDecimal remise = requete.getRemiseFcfa() == null ? BigDecimal.ZERO : requete.getRemiseFcfa();
         BigDecimal quantite = BigDecimal.valueOf(requete.getQuantiteVendue());

@@ -24,7 +24,7 @@ public class AchatService {
     private final FaitAchatRepository achatRepository;
     private final DimFournisseurRepository fournisseurRepository;
     private final DimProduitRepository produitRepository;
-    private final DimTempsRepository tempsRepository;
+    private final DimTempsService dimTempsService;
 
     @Transactional
     public AchatResponseDTO enregistrerCommande(AchatRequestDTO requete) {
@@ -32,9 +32,7 @@ public class AchatService {
                 .orElseThrow(() -> new RessourceNonTrouveeException("Fournisseur introuvable : id=" + requete.getIdFournisseur()));
         DimProduit produit = produitRepository.findById(requete.getIdProduit())
                 .orElseThrow(() -> new RessourceNonTrouveeException("Produit introuvable : id=" + requete.getIdProduit()));
-        DimTemps temps = tempsRepository.findByDateComplete(requete.getDateCommande())
-                .orElseThrow(() -> new RessourceNonTrouveeException(
-                        "Aucune entrée DIM_TEMPS pour la date " + requete.getDateCommande()));
+        DimTemps temps = dimTempsService.resoudreOuCreer(requete.getDateCommande());
 
         FaitAchat achat = FaitAchat.builder()
                 .fournisseur(fournisseur)

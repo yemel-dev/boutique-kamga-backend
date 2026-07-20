@@ -30,7 +30,7 @@ class AchatServiceTest {
     @Mock private FaitAchatRepository achatRepository;
     @Mock private DimFournisseurRepository fournisseurRepository;
     @Mock private DimProduitRepository produitRepository;
-    @Mock private DimTempsRepository tempsRepository;
+    @Mock private DimTempsService dimTempsService;
 
     @InjectMocks
     private AchatService achatService;
@@ -43,7 +43,7 @@ class AchatServiceTest {
 
         when(fournisseurRepository.findById(1)).thenReturn(Optional.of(fournisseur));
         when(produitRepository.findById(1)).thenReturn(Optional.of(produit));
-        when(tempsRepository.findByDateComplete(LocalDate.of(2026, 7, 1))).thenReturn(Optional.of(temps));
+        when(dimTempsService.resoudreOuCreer(LocalDate.of(2026, 7, 1))).thenReturn(temps);
         when(achatRepository.save(any(FaitAchat.class)))
                 .thenAnswer(invocation -> {
                     FaitAchat achat = invocation.getArgument(0);

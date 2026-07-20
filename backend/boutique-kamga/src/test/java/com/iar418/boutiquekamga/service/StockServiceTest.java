@@ -8,7 +8,6 @@ import com.iar418.boutiquekamga.entity.DimTemps;
 import com.iar418.boutiquekamga.entity.FaitStock;
 import com.iar418.boutiquekamga.repository.DimBoutiqueRepository;
 import com.iar418.boutiquekamga.repository.DimProduitRepository;
-import com.iar418.boutiquekamga.repository.DimTempsRepository;
 import com.iar418.boutiquekamga.repository.FaitStockRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,7 +34,7 @@ class StockServiceTest {
     @Mock private FaitStockRepository stockRepository;
     @Mock private DimProduitRepository produitRepository;
     @Mock private DimBoutiqueRepository boutiqueRepository;
-    @Mock private DimTempsRepository tempsRepository;
+    @Mock private DimTempsService dimTempsService;
 
     @InjectMocks
     private StockService stockService;
@@ -52,7 +51,7 @@ class StockServiceTest {
 
         when(produitRepository.findById(1)).thenReturn(Optional.of(produit));
         when(boutiqueRepository.findById(1)).thenReturn(Optional.of(boutique));
-        when(tempsRepository.findByDateComplete(LocalDate.of(2026, 7, 18))).thenReturn(Optional.of(temps));
+        when(dimTempsService.resoudreOuCreer(LocalDate.of(2026, 7, 18))).thenReturn(temps);
         when(stockRepository
                 .findByProduitIdProduitAndBoutiqueIdBoutiqueAndTempsIdTemps(1, 1, 1))
                 .thenReturn(Optional.empty());
