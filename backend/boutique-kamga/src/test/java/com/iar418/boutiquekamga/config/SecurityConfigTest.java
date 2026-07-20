@@ -3,6 +3,7 @@ package com.iar418.boutiquekamga.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.iar418.boutiquekamga.dto.VenteRequestDTO;
 import com.iar418.boutiquekamga.dto.VenteResponseDTO;
+import com.iar418.boutiquekamga.service.DimensionService;
 import com.iar418.boutiquekamga.service.OlapService;
 import com.iar418.boutiquekamga.service.VenteService;
 import org.junit.jupiter.api.Test;
@@ -42,6 +43,9 @@ class SecurityConfigTest {
 
     @MockitoBean
     private VenteService venteService;
+
+    @MockitoBean
+    private DimensionService dimensionService;
 
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
 
@@ -128,8 +132,6 @@ class SecurityConfigTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void supprimerVente_avecRoleAdmin_neDoitPasEtreBloqueParLaSecurite() throws Exception {
-        // On ne vérifie pas le code exact (dépend de VenteService, hors périmètre
-        // sécurité), seulement qu'on n'est PAS bloqué par SecurityConfig (403/401).
         mockMvc.perform(delete("/ventes/1"))
                 .andExpect(result -> {
                     int statut = result.getResponse().getStatus();
@@ -137,5 +139,48 @@ class SecurityConfigTest {
                             .as("Un ADMIN ne doit jamais recevoir 401/403 sur DELETE /ventes/**")
                             .isNotIn(401, 403);
                 });
+    }
+
+    // ---------- GET /produits, /boutiques, /clients, /fournisseurs, ----------
+    // ---------- /vendeurs, /modes-paiement : tous rôles connectés ----------
+    // NOUVEAU — endpoints de dimensions pour les <select> du Lot B (Frontend)
+
+    @Test
+    void produits_sansAuthentification_doitRetourner401() throws Exception {
+        mockMvc.perform(get("/produits"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = "VENDEUR")
+    void produits_avecRoleVendeur_doitRetourner200() throws Exception {
+        when(dimensionService.listerProduits()).thenReturn(Collections.emptyList());
+
+        mockMvc.perform(get("/produits"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(roles = "PROPRIETAIRE")
+    void boutiques_avecRolePropretaire_doitRetourner200() throws Exception {
+        when(dimensionService.listerBoutiques()).thenReturn(Collections.emptyList());
+
+        mockMvc.perform(get("/boutiques"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void clients_avecRoleAdmin_doitRetourner200() throws Exception {
+        when(dimensionService.listerClients()).thenReturn(Collections.emptyList());
+
+        mockMvc.perform(get("/clients"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void modesPaiement_sansAuthentification_doitRetourner401() throws Exception {
+        mockMvc.perform(get("/modes-paiement"))
+                .andExpect(status().isUnauthorized());
     }
 }

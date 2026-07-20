@@ -90,7 +90,10 @@ public class SecurityConfig {
                         "/v3/api-docs/**"
                 ).permitAll()
                 .requestMatchers("/actuator/health").permitAll()
-
+                // Listes de référence (dropdowns formulaires) : tous rôles connectés
+                .requestMatchers(HttpMethod.GET, "/produits/**", "/boutiques/**", "/clients/**",
+                        "/fournisseurs/**", "/vendeurs/**", "/modes-paiement/**")
+                    .hasAnyRole("VENDEUR", "ADMIN", "PROPRIETAIRE")
                 // Saisie des ventes : VENDEUR et ADMIN
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/ventes/**")
                     .hasAnyRole("VENDEUR", "ADMIN")
